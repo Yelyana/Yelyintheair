@@ -194,7 +194,7 @@ async function loadOffers() {
   const r = await call({ action: 'offers' });
   offers = (r.data.offers || []);
   if (!offers.length) { $('offers').innerHTML = '<p class="info">Les cartes cadeaux ne sont pas disponibles pour le moment. Écris-moi à hello@yelyintheair.com.</p>'; return drawPreview(); }
-  $('offers').innerHTML = offers.map(o => `<button type="button" class="offer" data-id="${o.id}"><span><b>${esc(o.name)}</b>${o.description ? `<small>${esc(o.description.split('\n')[0])}</small>` : ''}</span><strong>${eur(o.price_cents)}${o.type === 'abo_mensuel' || o.type === 'abo_illimite' ? '<small style="text-align:right">1 mois</small>' : ''}</strong></button>`).join('');
+  $('offers').innerHTML = offers.map(o => `<button type="button" class="offer" data-id="${o.id}"><span><b>${esc(o.name)}</b>${/découverte/i.test(o.name) ? '<small>Réservé à une première venue au studio</small>' : o.description ? `<small>${esc(o.description.split('\n')[0])}</small>` : ''}</span><strong>${eur(o.price_cents)}${o.type === 'abo_mensuel' || o.type === 'abo_illimite' ? '<small style="text-align:right">1 mois</small>' : ''}</strong></button>`).join('');
   $('offers').querySelectorAll('.offer').forEach(b => b.onclick = () => { chosen = +b.dataset.id; $('offers').querySelectorAll('.offer').forEach(x => x.classList.toggle('on', x === b)); drawPreview(); });
   drawPreview();
 }
