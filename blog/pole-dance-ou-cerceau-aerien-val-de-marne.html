@@ -114,6 +114,21 @@
   .compare td { color: var(--violet); }
   @media (max-width: 768px) { .compare { font-size: 0.8rem; } .compare th, .compare td { padding: 0.65rem 0.4rem; } }
 </style>
+<style>
+  /* Lisibilité des articles (7 déc. 2026) */
+  .article-body p, .article-body .checklist li { font-size: 1.15rem; line-height: 1.7; }
+  .article-body .article-intro { font-style: normal; text-align: left; font-size: 1.2rem; }
+  .article-body h2 { margin-top: 3.2rem; }
+  .article-body .checklist { gap: 1.1rem; }
+  .article-body .step-desc, .article-body .info-block p, .article-body .info-block li { font-size: 1.08rem; line-height: 1.7; }
+  .article-body .info-block-label { font-size: 0.7rem; }
+  .article-body .compare { font-size: 1rem; }
+  .article-body .compare tbody th { font-size: 0.7rem; }
+  .article-body .bref { background: var(--mauve-light); border-radius: 16px; padding: 1.2rem 1.4rem; margin: 0 0 2rem; }
+  .article-body .bref p { margin: 0 0 0.5rem; }
+  .article-body .bref p:last-child { margin: 0; }
+  @media (max-width: 768px) { .article-body { padding-left: 1.4rem; padding-right: 1.4rem; } .article-body .compare { font-size: 0.9rem; } .article-body .compare th, .article-body .compare td { padding: 0.65rem 0.35rem; } .article-body .compare tbody th { font-size: 0.6rem; letter-spacing: 0.06em; } }
+</style>
 </head>
 <body>
 
@@ -165,6 +180,13 @@
 <div class="article-body">
 
   <a href="index.html" class="back-link">← Articles</a>
+
+  <div class="bref">
+    <p><strong>En bref</strong></p>
+    <p>💃 <strong>Pole :</strong> une barre fixe, des tours, de la danse.</p>
+    <p>🌙 <strong>Cerceau :</strong> un cercle suspendu, des figures en suspension.</p>
+    <p>🎟️ Cours découverte à 18 € pour l'une comme pour l'autre.</p>
+  </div>
 
   <p class="article-intro">Tu as envie de faire de l'aérien, mais tu hésites entre la barre et le cerceau ? Les deux disciplines se pratiquent dans la même salle chez Yely in the Air, la Salle Air, à Chennevières-sur-Marne. Elles ne procurent pas du tout les mêmes sensations. Voici comment choisir celle qui te ressemble, ou pourquoi faire les deux.</p>
 

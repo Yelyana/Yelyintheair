@@ -132,6 +132,21 @@
     .gallery { grid-template-columns: repeat(3, 1fr); gap: 6px; }
   }
 </style>
+<style>
+  /* Lisibilité des articles (7 déc. 2026) */
+  .article-body p, .article-body .checklist li { font-size: 1.15rem; line-height: 1.7; }
+  .article-body .article-intro { font-style: normal; text-align: left; font-size: 1.2rem; }
+  .article-body h2 { margin-top: 3.2rem; }
+  .article-body .checklist { gap: 1.1rem; }
+  .article-body .step-desc, .article-body .info-block p, .article-body .info-block li { font-size: 1.08rem; line-height: 1.7; }
+  .article-body .info-block-label { font-size: 0.7rem; }
+  .article-body .compare { font-size: 1rem; }
+  .article-body .compare tbody th { font-size: 0.7rem; }
+  .article-body .bref { background: var(--mauve-light); border-radius: 16px; padding: 1.2rem 1.4rem; margin: 0 0 2rem; }
+  .article-body .bref p { margin: 0 0 0.5rem; }
+  .article-body .bref p:last-child { margin: 0; }
+  @media (max-width: 768px) { .article-body { padding-left: 1.4rem; padding-right: 1.4rem; } .article-body .compare { font-size: 0.9rem; } .article-body .compare th, .article-body .compare td { padding: 0.65rem 0.35rem; } .article-body .compare tbody th { font-size: 0.6rem; letter-spacing: 0.06em; } }
+</style>
 </head>
 <body>
 

@@ -99,6 +99,21 @@
     .article-cover img { height: 240px; }
   }
 </style>
+<style>
+  /* Lisibilité des articles (7 déc. 2026) */
+  .article-body p, .article-body .checklist li { font-size: 1.15rem; line-height: 1.7; }
+  .article-body .article-intro { font-style: normal; text-align: left; font-size: 1.2rem; }
+  .article-body h2 { margin-top: 3.2rem; }
+  .article-body .checklist { gap: 1.1rem; }
+  .article-body .step-desc, .article-body .info-block p, .article-body .info-block li { font-size: 1.08rem; line-height: 1.7; }
+  .article-body .info-block-label { font-size: 0.7rem; }
+  .article-body .compare { font-size: 1rem; }
+  .article-body .compare tbody th { font-size: 0.7rem; }
+  .article-body .bref { background: var(--mauve-light); border-radius: 16px; padding: 1.2rem 1.4rem; margin: 0 0 2rem; }
+  .article-body .bref p { margin: 0 0 0.5rem; }
+  .article-body .bref p:last-child { margin: 0; }
+  @media (max-width: 768px) { .article-body { padding-left: 1.4rem; padding-right: 1.4rem; } .article-body .compare { font-size: 0.9rem; } .article-body .compare th, .article-body .compare td { padding: 0.65rem 0.35rem; } .article-body .compare tbody th { font-size: 0.6rem; letter-spacing: 0.06em; } }
+</style>
 </head>
 <body>
 
@@ -150,6 +165,13 @@
 <div class="article-body">
 
   <a href="index.html" class="back-link">← Articles</a>
+
+  <div class="bref">
+    <p><strong>En bref</strong></p>
+    <p>💪 Pas besoin de force ni de souplesse pour commencer.</p>
+    <p>⏱️ Un cours débutant dure 1 h 15, en petit groupe.</p>
+    <p>👙 Short et brassière ou débardeur, sans crème ni bijoux.</p>
+  </div>
 
   <p class="article-intro">Tu as vu des vidéos de pole dance et tu te dis que ce n'est pas pour toi ? Trop sportif, pas assez souple, pas le bon âge, pas le bon corps… On entend souvent ces phrases au studio. Et pourtant, la plupart de nos élèves ont commencé exactement comme toi : sans aucune expérience.</p>
 
