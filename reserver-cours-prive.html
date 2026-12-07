@@ -69,6 +69,10 @@
       <p class="hint" id="status"></p>
       <div class="days" id="days"></div>
       <div class="slots" id="slots"></div>
+      <div id="where" hidden>
+        <label>Où veux-tu faire ton cours ?</label>
+        <div class="kinds" id="places"></div>
+      </div>
     </div>
 
     <form class="card" id="form" hidden>
@@ -96,9 +100,8 @@ const call = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'ap
   .then(async r => ({ ok: r.ok, data: await r.json() }))
   .catch(() => ({ ok: false, data: { error: 'Connexion impossible, réessaie dans un instant.' } }));
 const dayLabel = (d, long) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
-let kind, date, time, days = {};
+let kind, date, time, place, days = {};
 const PLACES = { studio: 'au studio, à Chennevières', grotte: 'à la Grotte, au Plessis', visio: 'en visio' };
-const SHORT = { studio: ' · Studio', grotte: ' · Grotte', visio: '' };
 const picked = () => [...document.querySelectorAll('[name=topic]:checked')].map(x => x.value);
 const slot = () => (days[date] || []).find(s => s.time === time);
 
@@ -109,9 +112,15 @@ function button(cls, text, on, click) {
 }
 function render() {
   $('days').replaceChildren(...Object.keys(days).sort().map(d => button('day', dayLabel(d), d === date, () => { date = d; time = null; render(); })));
-  $('slots').replaceChildren(...(days[date] || []).map(s => button('slot', s.time + SHORT[s.place], s.time === time, () => { time = s.time; render(); $('form').scrollIntoView({ behavior: 'smooth' }); })));
+  $('slots').replaceChildren(...(days[date] || []).map(s => button('slot', s.time, s.time === time, () => { time = s.time; place = kind === 'visio' ? 'visio' : 'grotte'; render(); $('form').scrollIntoView({ behavior: 'smooth' }); })));
   $('form').hidden = !time;
-  if (time) $('recap').textContent = `${dayLabel(date, true)} à ${time}, ${PLACES[slot().place]}`;
+  $('where').hidden = !time || kind === 'visio';
+  if (time && kind !== 'visio') {
+    const choices = [['grotte', 'La Grotte, au Plessis-Trévise']];
+    if (slot().studio) choices.push(['studio', 'Le studio, à Chennevières']);
+    $('places').replaceChildren(...choices.map(([id, text]) => button('kind', text, id === place, () => { place = id; render(); })));
+  }
+  if (time) $('recap').textContent = `${dayLabel(date, true)} à ${time}, ${PLACES[place]}`;
 }
 async function load() {
   if (!kind) return;
@@ -143,7 +152,7 @@ $('form').onsubmit = async e => {
   e.preventDefault();
   const topics = picked();
   $('send').disabled = true; $('err').textContent = '';
-  const { ok, data } = await call({ action: 'book', kind, date, time, place: slot().place, topics, name: $('name').value, email: $('email').value, phone: $('phone').value, message: $('message').value, website: $('website').value });
+  const { ok, data } = await call({ action: 'book', kind, date, time, place, topics, name: $('name').value, email: $('email').value, phone: $('phone').value, message: $('message').value, website: $('website').value });
   $('send').disabled = false;
   if (!ok) { $('err').textContent = data.error; return; }
   done('C\'est réservé ✨', data.mail_sent === false
