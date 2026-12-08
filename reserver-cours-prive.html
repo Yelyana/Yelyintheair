@@ -180,6 +180,7 @@ $('form').onsubmit = async e => {
   const { ok, data } = await call({ action: 'book', kind, date, time, place, topics, formula, pack, name: $('name').value, email: $('email').value, phone: $('phone').value, message: $('message').value, website: $('website').value });
   $('send').disabled = false;
   if (!ok) { $('err').textContent = data.error; return; }
+  if (data.has_credits) return done('Tu as déjà des séances ✨', 'Pas besoin de repayer. Je viens de t\'envoyer par mail le lien pour réserver avec tes séances. Ce créneau n\'est pas encore réservé.');
   if (data.pay_url) {
     if (window.top === window) { location.href = data.pay_url; return; }
     // dans l'appli : le paiement doit s'ouvrir en pleine page, sur un geste de la personne
@@ -203,6 +204,7 @@ async function showMine() {
     line('h2', `Bonjour ${data.first}`),
     line('p', data.expired ? 'La période de ton pack est terminée.' : `Il te reste ${data.left} séance${data.left > 1 ? 's' : ''} sur ${data.total}.`),
     ...(data.until && !data.expired ? [line('p', `À utiliser jusqu'au ${data.until}.`, 'hint')] : []),
+    ...(data.left ? [] : [Object.assign(line('a', 'Réserver un nouveau cours'), { href: 'reserver-cours-prive.html' })]),
     ...data.upcoming.map(u => { const p = line('p', `${u.when} · `); const a = line('a', 'Annuler'); a.href = `?annuler=${u.token}`; p.append(a); return p; }),
   );
   $('booking').hidden = !data.left;
