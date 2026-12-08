@@ -38,6 +38,8 @@
   .btn:disabled { opacity:0.45; }
   .err { color:#b3402f; font-size:0.85rem; margin-top:0.7rem; }
   .hp { position:absolute; left:-9999px; }
+  .photo { display:block; width:100%; aspect-ratio:3/2; object-fit:cover; border-radius:0.6rem; margin-bottom:0.5rem; }
+  #places { align-items:start; }
   [hidden] { display:none!important; }
 </style>
 </head>
@@ -143,7 +145,13 @@ function render() {
   if (time && kind !== 'visio') {
     const choices = [['grotte', 'La Grotte, au Plessis-Trévise']];
     if (slot().studio) choices.push(['studio', 'Le studio, à Chennevières']);
-    $('places').replaceChildren(...choices.map(([id, text]) => button('kind', text, id === place, () => { place = id; render(); })));
+    $('places').replaceChildren(...choices.map(([id, text]) => {
+      const b = button('kind', text, id === place, () => { place = id; render(); });
+      const img = document.createElement('img');
+      img.src = `yely-images/vignette-${id === 'studio' ? 'air' : 'grotte'}.jpg`; img.alt = ''; img.className = 'photo';
+      b.prepend(img);
+      return b;
+    }));
   }
   if (time) { $('recap').textContent = `${dayLabel(date, true)} à ${time}, ${PLACES[place]}`; renderFormulas(); }
 }
