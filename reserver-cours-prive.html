@@ -49,6 +49,8 @@
     <p class="lead">1h15 rien que pour toi, avec Ana. <a href="cours-prives.html">Voir les tarifs</a></p>
   </header>
 
+  <div class="card" id="mine" hidden></div>
+
   <div id="booking">
     <div class="card">
       <div class="step">1 · Le format</div>
@@ -76,14 +78,21 @@
     </div>
 
     <form class="card" id="form" hidden>
-      <div class="step">3 · Toi</div>
+      <div class="step" id="step3">3 · Toi</div>
       <p id="recap"></p>
+      <div id="contact">
       <label for="name">Prénom et nom</label><input type="text" id="name" required autocomplete="name">
       <label for="email">Mail</label><input type="email" id="email" required autocomplete="email">
       <label for="phone">Téléphone</label><input type="tel" id="phone" required autocomplete="tel">
       <label for="message">Ton niveau, une envie particulière ? (facultatif)</label><textarea id="message" rows="3"></textarea>
+      </div>
       <input class="hp" type="text" id="website" tabindex="-1" autocomplete="off">
+      <div id="pay">
+        <label>Ta formule</label>
+        <div class="kinds" id="formulas"></div>
+      </div>
       <button class="btn" id="send">Réserver ce créneau</button>
+      <p class="hint" id="rules">Annulation jusqu'à 24h avant le cours : ta séance est recréditée. Après, elle est décomptée. Pas de remboursement. Le pack de 4 séances se prend sur 30 jours à partir du premier cours et ne se renouvelle pas.</p>
       <p class="err" id="err"></p>
       <p class="hint">Tes coordonnées servent uniquement à organiser ton cours. <a href="confidentialite.html">Confidentialité</a></p>
     </form>
@@ -100,7 +109,23 @@ const call = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'ap
   .then(async r => ({ ok: r.ok, data: await r.json() }))
   .catch(() => ({ ok: false, data: { error: 'Connexion impossible, réessaie dans un instant.' } }));
 const dayLabel = (d, long) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
-let kind, date, time, place, days = {};
+let kind, date, time, place, days = {}, formula, pack;
+const FORMULAS = [
+  ['decouverte', 'Découverte', { presentiel: 45 }, 'Ton tout premier cours · 10 € déduits d\'un pack ensuite'],
+  ['unite', 'À l\'unité', { presentiel: 60, visio: 50 }, '1 cours'],
+  ['pack', 'Pack 4 séances', { presentiel: 200, visio: 160 }, 'À prendre sur 30 jours, sans reconduction'],
+];
+function renderFormulas() {
+  const list = FORMULAS.filter(f => f[2][kind]);
+  if (!list.some(f => f[0] === formula)) formula = null;
+  $('formulas').replaceChildren(...list.map(([id, name, price, note]) => {
+    const b = button('kind', `${name} · ${price[kind]} €`, id === formula, () => { formula = id; renderFormulas(); });
+    const small = document.createElement('span'); small.textContent = note; b.append(small);
+    return b;
+  }));
+  $('send').textContent = pack ? 'Réserver ce créneau' : formula ? `Payer ${list.find(f => f[0] === formula)[2][kind]} € et réserver` : 'Choisis ta formule';
+  $('send').disabled = !pack && !formula;
+}
 const PLACES = { studio: 'au studio, à Chennevières', grotte: 'à la Grotte, au Plessis', visio: 'en visio' };
 const picked = () => [...document.querySelectorAll('[name=topic]:checked')].map(x => x.value);
 const slot = () => (days[date] || []).find(s => s.time === time);
@@ -120,7 +145,7 @@ function render() {
     if (slot().studio) choices.push(['studio', 'Le studio, à Chennevières']);
     $('places').replaceChildren(...choices.map(([id, text]) => button('kind', text, id === place, () => { place = id; render(); })));
   }
-  if (time) $('recap').textContent = `${dayLabel(date, true)} à ${time}, ${PLACES[place]}`;
+  if (time) { $('recap').textContent = `${dayLabel(date, true)} à ${time}, ${PLACES[place]}`; renderFormulas(); }
 }
 async function load() {
   if (!kind) return;
@@ -136,9 +161,9 @@ async function load() {
   $('status').textContent = date ? 'Choisis un jour puis une heure.' : 'Aucun créneau libre pour le moment. Écris-moi pour qu\'on en trouve un.';
   render();
 }
-document.querySelectorAll('.kind').forEach(b => b.onclick = () => {
+document.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => {
   kind = b.dataset.kind;
-  document.querySelectorAll('.kind').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b));
   load();
 });
 document.querySelectorAll('[name=topic]').forEach(x => x.onchange = load);
@@ -152,13 +177,56 @@ $('form').onsubmit = async e => {
   e.preventDefault();
   const topics = picked();
   $('send').disabled = true; $('err').textContent = '';
-  const { ok, data } = await call({ action: 'book', kind, date, time, place, topics, name: $('name').value, email: $('email').value, phone: $('phone').value, message: $('message').value, website: $('website').value });
+  const { ok, data } = await call({ action: 'book', kind, date, time, place, topics, formula, pack, name: $('name').value, email: $('email').value, phone: $('phone').value, message: $('message').value, website: $('website').value });
   $('send').disabled = false;
   if (!ok) { $('err').textContent = data.error; return; }
+  if (data.pay_url) {
+    if (window.top === window) { location.href = data.pay_url; return; }
+    // dans l'appli : le paiement doit s'ouvrir en pleine page, sur un geste de la personne
+    done('Dernière étape', 'Ton créneau est gardé 30 minutes.');
+    const a = document.createElement('a'); a.className = 'btn'; a.href = data.pay_url; a.target = '_top'; a.textContent = 'Payer maintenant'; a.style.textDecoration = 'none';
+    $('result').append(a); return;
+  }
+  if (pack) { await showMine(); return; }
   done('C\'est réservé ✨', data.mail_sent === false
     ? `Ton cours est noté. Le mail de confirmation n'est pas parti : écris à hello@yelyintheair.com.`
     : 'Tu reçois un mail de confirmation avec le lien pour annuler si besoin.');
 };
+
+// Lien personnel « mes séances »
+function line(tag, text, cls) { const el = document.createElement(tag); el.textContent = text; if (cls) el.className = cls; return el; }
+async function showMine() {
+  const { ok, data } = await call({ action: 'pack', token: pack });
+  if (!ok) return done('Oups', data.error);
+  $('result').hidden = true; $('mine').hidden = false;
+  $('mine').replaceChildren(
+    line('h2', `Bonjour ${data.first}`),
+    line('p', data.expired ? 'La période de ton pack est terminée.' : `Il te reste ${data.left} séance${data.left > 1 ? 's' : ''} sur ${data.total}.`),
+    ...(data.until && !data.expired ? [line('p', `À utiliser jusqu'au ${data.until}.`, 'hint')] : []),
+    ...data.upcoming.map(u => { const p = line('p', `${u.when} · `); const a = line('a', 'Annuler'); a.href = `?annuler=${u.token}`; p.append(a); return p; }),
+  );
+  $('booking').hidden = !data.left;
+  $('pay').hidden = $('contact').hidden = $('rules').hidden = true;
+  $('contact').querySelectorAll('[required]').forEach(i => i.required = false);
+  $('step3').textContent = '3 · Confirmer';
+  kind = data.kind;
+  document.querySelectorAll('[data-kind]').forEach(x => { x.classList.toggle('on', x.dataset.kind === kind); x.hidden = x.dataset.kind !== kind; });
+  load();
+}
+const query = new URLSearchParams(location.search);
+pack = query.get('seances');
+if (pack) showMine();
+
+// Retour de paiement
+if (query.get('paiement')) (async () => {
+  done('Un instant…', 'Je vérifie ton paiement.');
+  const { ok, data } = await call({ action: 'confirm', session_id: query.get('paiement') });
+  if (!ok) return done('Oups', data.error);
+  done('C\'est payé et réservé ✨', `${data.when}. Tu reçois un mail de confirmation.`);
+  for (const [text, href] of [['Voir mes séances', `?seances=${data.token}`], ['Retour à l\'appli', 'https://app.yelyintheair.com/app.html']]) {
+    const p = document.createElement('p'), a = line('a', text); a.href = href; p.append(a); $('result').append(p);
+  }
+})();
 
 // Lien d'annulation reçu par mail
 const token = new URLSearchParams(location.search).get('annuler');
@@ -168,7 +236,7 @@ if (token) (async () => {
   if (!ok) return done('Oups', data.error);
   if (data.status === 'cancelled') return done('Cours annulé', `Le cours du ${data.when} est annulé.`);
   if (data.past) return done('Cours passé', `Le cours du ${data.when} est déjà passé.`);
-  done('Annuler ce cours ?', data.when);
+  done('Annuler ce cours ?', data.paid ? `${data.when}. ${data.late ? 'À moins de 24h, la séance sera décomptée.' : 'Ta séance sera recréditée.'}` : data.when);
   const b = button('btn', 'Oui, annuler', false, async () => {
     b.disabled = true;
     const r = await call({ action: 'cancel', token });
