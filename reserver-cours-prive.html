@@ -111,7 +111,7 @@ const call = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'ap
 const dayLabel = (d, long) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
 let kind, date, time, place, days = {}, formula, pack;
 const FORMULAS = [
-  ['decouverte', 'Découverte', { presentiel: 45 }, 'Ton tout premier cours · 10 € déduits d\'un pack ensuite'],
+  ['decouverte', 'Découverte', { presentiel: 45 }, 'Ton tout premier cours'],
   ['unite', 'À l\'unité', { presentiel: 60, visio: 50 }, '1 cours'],
   ['pack', 'Pack 4 séances', { presentiel: 200, visio: 160 }, 'À prendre sur 30 jours, sans reconduction'],
 ];
