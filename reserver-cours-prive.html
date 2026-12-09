@@ -107,26 +107,56 @@
 <script>
 const API = 'https://xayixasuyuranscustyw.supabase.co/functions/v1/private-lessons';
 const $ = id => document.getElementById(id);
-const call = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+let authToken = null; // jeton de connexion envoyé par l'appli (jamais dans l'adresse de la page)
+const call = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(authToken && (body.action === 'credits' || body.use_credits) ? { Authorization: 'Bearer ' + authToken } : {}) }, body: JSON.stringify(body) })
   .then(async r => ({ ok: r.ok, data: await r.json() }))
   .catch(() => ({ ok: false, data: { error: 'Connexion impossible, réessaie dans un instant.' } }));
 const dayLabel = (d, long) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
-let kind, date, time, place, days = {}, formula, pack;
+let kind, date, time, place, days = {}, formula, pack, cards = null;
 const FORMULAS = [
   ['decouverte', 'Découverte', { presentiel: 45 }, 'Ton tout premier cours'],
   ['unite', 'À l\'unité', { presentiel: 60, visio: 50 }, '1 cours'],
   ['pack', 'Pack 4 séances', { presentiel: 200, visio: 160 }, 'À prendre sur 30 jours, sans reconduction'],
 ];
 function renderFormulas() {
+  if (!$('rules').dataset.base) $('rules').dataset.base = $('rules').textContent;
   const list = FORMULAS.filter(f => f[2][kind]);
-  if (!list.some(f => f[0] === formula)) formula = null;
-  $('formulas').replaceChildren(...list.map(([id, name, price, note]) => {
+  const withCards = cards && cards.credits >= cards.cost;
+  if (!list.some(f => f[0] === formula) && !(withCards && formula === 'cards')) formula = null;
+  const buttons = list.map(([id, name, price, note]) => {
     const b = button('kind', `${name} · ${price[kind]} €`, id === formula, () => { formula = id; renderFormulas(); });
     const small = document.createElement('span'); small.textContent = note; b.append(small);
     return b;
-  }));
-  $('send').textContent = pack ? 'Réserver ce créneau' : formula ? `Payer ${list.find(f => f[0] === formula)[2][kind]} € et réserver` : 'Choisis ta formule';
+  });
+  if (withCards) {
+    const b = button('kind', `Avec ${cards.cost} crédits de ma carte`, formula === 'cards', () => { formula = 'cards'; fillFromAccount(); renderFormulas(); });
+    const small = document.createElement('span'); small.textContent = `1 cours · il te reste ${cards.credits} crédits`; b.append(small);
+    buttons.push(b);
+  }
+  $('formulas').replaceChildren(...buttons);
+  $('send').textContent = pack ? 'Réserver ce créneau' : formula === 'cards' ? `Utiliser ${cards.cost} crédits et réserver` : formula ? `Payer ${list.find(f => f[0] === formula)[2][kind]} € et réserver` : 'Choisis ta formule';
+  $('rules').textContent = formula === 'cards'
+    ? `Annulation jusqu'à 24h avant le cours : tes ${cards.cost} crédits sont recrédités. Après, ils sont décomptés.`
+    : $('rules').dataset.base;
   $('send').disabled = !pack && !formula;
+}
+function fillFromAccount() {
+  if (!cards) return;
+  if (!$('name').value) $('name').value = cards.name || '';
+  if (!$('phone').value) $('phone').value = cards.phone || '';
+  $('email').value = cards.email; $('email').readOnly = true;
+}
+async function loadCards() {
+  if (!authToken || pack) return;
+  const { ok, data } = await call({ action: 'credits' });
+  if (ok) { cards = data; if (time) renderFormulas(); }
+}
+if (window.top !== window) {
+  window.addEventListener('message', e => {
+    if (e.origin !== 'https://app.yelyintheair.com' || e.data?.type !== 'yely-token' || typeof e.data.token !== 'string') return;
+    authToken = e.data.token; loadCards();
+  });
+  parent.postMessage({ type: 'yely-ready' }, 'https://app.yelyintheair.com');
 }
 const PLACES = { studio: 'au studio, à Chennevières', grotte: 'à la Grotte, au Plessis', visio: 'en visio' };
 const picked = () => [...document.querySelectorAll('[name=topic]:checked')].map(x => x.value);
@@ -185,7 +215,7 @@ $('form').onsubmit = async e => {
   e.preventDefault();
   const topics = picked();
   $('send').disabled = true; $('err').textContent = '';
-  const { ok, data } = await call({ action: 'book', kind, date, time, place, topics, formula, pack, name: $('name').value, email: $('email').value, phone: $('phone').value, message: $('message').value, website: $('website').value });
+  const { ok, data } = await call({ action: 'book', kind, date, time, place, topics, formula: formula === 'cards' ? 'unite' : formula, use_credits: formula === 'cards', pack, name: $('name').value, email: $('email').value, phone: $('phone').value, message: $('message').value, website: $('website').value });
   $('send').disabled = false;
   if (!ok) { $('err').textContent = data.error; return; }
   if (data.has_credits) return done('Tu as déjà des séances ✨', 'Pas besoin de repayer. Je viens de t\'envoyer par mail le lien pour réserver avec tes séances. Ce créneau n\'est pas encore réservé.');
@@ -246,7 +276,7 @@ if (token) (async () => {
   if (!ok) return done('Oups', data.error);
   if (data.status === 'cancelled') return done('Cours annulé', `Le cours du ${data.when} est annulé.`);
   if (data.past) return done('Cours passé', `Le cours du ${data.when} est déjà passé.`);
-  done('Annuler ce cours ?', data.paid ? `${data.when}. ${data.late ? 'À moins de 24h, la séance sera décomptée.' : 'Ta séance sera recréditée.'}` : data.when);
+  done('Annuler ce cours ?', data.paid ? `${data.when}. ${data.late ? (data.cards ? 'À moins de 24h, tes crédits seront décomptés.' : 'À moins de 24h, la séance sera décomptée.') : (data.cards ? 'Tes crédits seront recrédités sur ta carte.' : 'Ta séance sera recréditée.')}` : data.when);
   const b = button('btn', 'Oui, annuler', false, async () => {
     b.disabled = true;
     const r = await call({ action: 'cancel', token });
