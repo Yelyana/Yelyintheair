@@ -108,7 +108,7 @@
 const API = 'https://xayixasuyuranscustyw.supabase.co/functions/v1/private-lessons';
 const $ = id => document.getElementById(id);
 let authToken = null; // jeton de connexion envoyé par l'appli (jamais dans l'adresse de la page)
-const call = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(authToken && (body.action === 'credits' || body.use_credits) ? { Authorization: 'Bearer ' + authToken } : {}) }, body: JSON.stringify(body) })
+const call = body => fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(authToken && (body.action === 'credits' || body.action === 'book') ? { Authorization: 'Bearer ' + authToken } : {}) }, body: JSON.stringify(body) })
   .then(async r => ({ ok: r.ok, data: await r.json() }))
   .catch(() => ({ ok: false, data: { error: 'Connexion impossible, réessaie dans un instant.' } }));
 const dayLabel = (d, long) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short', day: 'numeric', month: 'short' });
@@ -129,7 +129,7 @@ function renderFormulas() {
     return b;
   });
   if (withCards) {
-    const b = button('kind', `Avec ${cards.cost} crédits de ma carte`, formula === 'cards', () => { formula = 'cards'; fillFromAccount(); renderFormulas(); });
+    const b = button('kind', `Avec ${cards.cost} crédits de ma carte`, formula === 'cards', () => { formula = 'cards'; renderFormulas(); });
     const small = document.createElement('span'); small.textContent = `1 cours · il te reste ${cards.credits} crédits`; b.append(small);
     buttons.push(b);
   }
@@ -149,7 +149,7 @@ function fillFromAccount() {
 async function loadCards() {
   if (!authToken || pack) return;
   const { ok, data } = await call({ action: 'credits' });
-  if (ok) { cards = data; if (time) renderFormulas(); }
+  if (ok) { cards = data; fillFromAccount(); if (time) renderFormulas(); }
 }
 if (window.top !== window) {
   window.addEventListener('message', e => {
@@ -254,6 +254,8 @@ async function showMine() {
   load();
 }
 const query = new URLSearchParams(location.search);
+// Sans compte, on ne réserve pas ici : retour vers l'appli, qui demande la connexion (sauf liens reçus par mail ou retour de paiement)
+if (window.top === window && ![...query.keys()].length) location.replace('https://app.yelyintheair.com/app.html#prive');
 pack = query.get('seances');
 if (pack) showMine();
 
