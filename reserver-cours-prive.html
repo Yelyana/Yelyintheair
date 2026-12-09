@@ -92,6 +92,9 @@
       <div id="pay">
         <label>Ta formule</label>
         <div class="kinds" id="formulas"></div>
+        <p class="hint" id="cards-hint" hidden></p>
+        <div class="kinds" id="cards-buy" hidden></div>
+        <p class="hint" id="cards-note"></p>
       </div>
       <button class="btn" id="send">Réserver ce créneau</button>
       <p class="hint" id="rules">Annulation jusqu'à 24h avant le cours : ta séance est recréditée. Après, elle est décomptée. Pas de remboursement. Le pack de 4 séances se prend sur 30 jours à partir du premier cours et ne se renouvelle pas.</p>
@@ -134,6 +137,26 @@ function renderFormulas() {
     buttons.push(b);
   }
   $('formulas').replaceChildren(...buttons);
+  // Pas assez de crédits : on explique qu'une carte de cours collectifs peut servir (2 crédits par cours privé)
+  const hint = $('cards-hint');
+  hint.hidden = !cards || withCards || pack;
+  if (!hint.hidden) {
+    hint.textContent = cards.credits > 0
+      ? `Il te reste ${cards.credits} crédit sur ta carte de cours collectifs : il en faut ${cards.cost} pour un cours privé. Complète-la ou achètes-en une :`
+      : `Tu peux aussi payer avec une carte de cours collectifs : un cours privé = ${cards.cost} crédits. Achètes-en une ici :`;
+  }
+  $('cards-buy').hidden = hint.hidden;
+  if (!hint.hidden && !$('cards-buy').children.length) {
+    for (const [id, name, price, note] of [[3, 'Carte 10 cours', 260, '26 € le crédit · valable 3 mois'], [15, 'Carte 20 cours', 480, '24 € le crédit · valable 6 mois'], [23, 'Carte 40 cours', 880, '22 € le crédit · valable 6 mois']]) {
+      const b = button('kind', `${name} · ${price} €`, false, () => {
+        $('cards-buy').querySelectorAll('button').forEach(x => x.disabled = true);
+        $('cards-note').textContent = 'Redirection vers le paiement…';
+        parent.postMessage({ type: 'yely-buy', product_id: id }, 'https://app.yelyintheair.com');
+      });
+      const small = document.createElement('span'); small.textContent = note; b.append(small);
+      $('cards-buy').append(b);
+    }
+  }
   $('send').textContent = pack ? 'Réserver ce créneau' : formula === 'cards' ? `Utiliser ${cards.cost} crédits et réserver` : formula ? `Payer ${list.find(f => f[0] === formula)[2][kind]} € et réserver` : 'Choisis ta formule';
   $('rules').textContent = formula === 'cards'
     ? `Annulation jusqu'à 24h avant le cours : tes ${cards.cost} crédits sont recrédités. Après, ils sont décomptés.`
